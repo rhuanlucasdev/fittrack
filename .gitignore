@@ -18,3 +18,12 @@ build/
 
 # Tests
 coverage/
+
+# TypeScript
+*.tsbuildinfo
+
+# Generated AI tooling files
+apps/api/.agents/
+apps/api/.claude/
+apps/api/.windsurf/
+apps/api/skills-lock.json

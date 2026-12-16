@@ -100,3 +100,16 @@ Exemplo: enviar `email` no PATCH retorna `HTTP 400`.
 ## 10. Observação de segurança
 
 Os endpoints atuais ainda não possuem autenticação e autorização. Portanto, não devem ser considerados prontos para exposição em produção.
+
+### Validacao dos parametros
+
+As rotas `GET /users/:id` e `PATCH /users/:id` utilizam ParseUUIDPipe.
+
+- UUID invalido: retorna `HTTP 400`.
+- UUID valido sem usuario correspondente: retorna `HTTP 404`.
+- UUID valido com usuario existente: retorna `HTTP 200`.
+
+Testes manuais realizados:
+
+- GET /users/123 retornou 400.
+- GET /users/00000000-0000-4000-8000-000000000000 retornou 404.

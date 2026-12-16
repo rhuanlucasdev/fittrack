@@ -113,3 +113,35 @@ Testes manuais realizados:
 
 - GET /users/123 retornou 400.
 - GET /users/00000000-0000-4000-8000-000000000000 retornou 404.
+
+## Testes automatizados
+
+Os testes automatizados utilizam Vitest e mocks para isolar as regras de negócio, sem depender de um banco PostgreSQL real.
+
+### UsersService
+
+- Verifica se o serviço é inicializado.
+- Cria usuário com senha protegida por Argon2.
+- Normaliza o e-mail para letras minúsculas.
+- Rejeita e-mail duplicado (409).
+- Busca usuário existente.
+- Retorna 404 quando o usuário não existe.
+- Atualiza os dados do usuário.
+- Retorna 404 ao tentar atualizar usuário inexistente.
+
+### UsersController
+
+- Verifica se o controller é inicializado.
+- Encaminha os dados de cadastro ao serviço.
+- Encaminha o ID para consulta.
+- Encaminha o ID e os dados para atualização.
+
+### Resultado
+
+Execução completa:
+
+`pnpm --filter api test`
+
+- 3 arquivos de teste aprovados.
+- 12 testes aprovados.
+- Nenhum teste falhou.

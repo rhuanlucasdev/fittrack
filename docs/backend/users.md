@@ -1,51 +1,57 @@
-# UsersModule -- FitTrack
+# UsersModule — FitTrack
 
 ## 1. Objetivo
 
-O UsersModule e responsavel pelo gerenciamento basico dos usuarios do FitTrack.
+O UsersModule é responsável pelo gerenciamento dos usuários do FitTrack.
 
-Atualmente, permite criar, consultar e atualizar dados de perfil.
+Atualmente, permite cadastrar usuários, consultar o próprio perfil e atualizar dados pessoais.
 
 ## 2. Endpoints implementados
 
-| Método | Rota         | Responsabilidade          |
-| ------ | ------------ | ------------------------- |
-| POST   | `/users`     | Criar usuário             |
-| GET    | `/users/:id` | Buscar usuário por ID     |
-| PATCH  | `/users/:id` | Atualizar dados do perfil |
+| Método | Rota        | Autenticação | Responsabilidade           |
+| ------ | ----------- | ------------ | -------------------------- |
+| POST   | `/users`    | Pública      | Criar usuário              |
+| GET    | `/users/me` | JWT          | Consultar o próprio perfil |
+| PATCH  | `/users/me` | JWT          | Atualizar o próprio perfil |
 
-## 3. Criacao de usuario
+## 3. Criação de usuário
 
 Endpoint: `POST /users`
 
 Dados recebidos:
 
-- `name`: nome do usuario.
-- `email`: endereco de e-mail.
+- `name`: nome do usuário.
+- `email`: endereço de e-mail.
 - `password`: senha com pelo menos 8 caracteres.
 - `dateOfBirth`: data de nascimento (opcional).
 
 Regras implementadas:
 
-- Validacao dos campos recebidos.
-- Normalizacao do e-mail para letras minusculas.
-- Hash da senha utilizando Argon2
+- Validação dos campos recebidos.
+- Normalização do e-mail para letras minúsculas.
+- Hash da senha utilizando Argon2.
 - E-mail duplicado retorna `HTTP 409`.
-- Senha e hash nao sao incluidos na resposta.
+- Senha e hash não são incluídos na resposta.
 
-## 4. Consulta de usuario
+## 4. Consulta do próprio usuário
 
-Endpoint: `GET /users/:id`
+Endpoint: `GET /users/me`
 
-Busca um usuario pelo identificador.
+Requer autenticação por JWT.
 
-- Retorna os dados publicos do perfil.
-- Nao retorna a senha nem seu hash.
-- Usuario inexistente retorna `HTTP 404`.
+Regras:
 
-## 5. Atualizacao de usuario
+- Identifica o usuário por meio de `request.user.id`.
+- Não recebe o ID do usuário pela URL.
+- Retorna os dados do próprio perfil.
+- Não retorna a senha nem seu hash.
+- Usuário inexistente retorna `HTTP 404`.
 
-Endpoint: `PATCH /users/:id`
+## 5. Atualização do próprio usuário
+
+Endpoint: `PATCH /users/me`
+
+Requer autenticação por JWT.
 
 Campos permitidos:
 
@@ -54,94 +60,101 @@ Campos permitidos:
 
 Regras:
 
-- Os campos sao opcionais.
-- Campos invalidos sao rejeitados.
-- E-mail nao pode ser alterado diretamente por este endpoint.
-- A alteracao de e-mail devera ser realizada pelo AuthModule, com confirmacao do novo endereco.
+- Os campos são opcionais.
+- Campos inválidos são rejeitados.
+- O usuário só pode atualizar o próprio perfil.
+- A identificação vem de `request.user.id`.
+- E-mail não pode ser alterado diretamente por este endpoint.
+- A alteração de e-mail deverá ser realizada pelo AuthModule, com confirmação do novo endereço.
 
-## 6. Validacao global
+## 6. Autenticação e segurança
+
+As rotas `GET /users/me` e `PATCH /users/me` utilizam o AuthGuard.
+
+O guard:
+
+- Valida a assinatura e a expiração do JWT.
+- Consulta o usuário no PostgreSQL.
+- Rejeita usuários inexistentes.
+- Rejeita contas desativadas.
+- Anexa a identidade atual do usuário em `request.user`.
+
+Requisições sem token válido retornam `HTTP 401`.
+
+O endpoint de cadastro permanece público.
+
+Mais detalhes estão documentados em [auth.md](./auth.md).
+
+## 7. Validação global
 
 A API utiliza o ValidationPipe do NestJS com:
 
-- `whitelist`: remove propriedades que nao fazem parte do DTO.
-- `forbidNonWhitelisted`: rejeita propriedades nao permitidas.
-- `transform`: permite tranformar os dados recebidos.
+- `whitelist`: remove propriedades que não fazem parte do DTO.
+- `forbidNonWhitelisted`: rejeita propriedades não permitidas.
+- `transform`: permite transformar os dados recebidos.
 
 Exemplo: enviar `email` no PATCH retorna `HTTP 400`.
 
-## 7. Tratamento de erros
+## 8. Tratamento de erros
 
 | Situação                  | HTTP |
 | ------------------------- | ---- |
 | Dados inválidos           | 400  |
 | Propriedade não permitida | 400  |
+| Token ausente ou inválido | 401  |
 | Usuário não encontrado    | 404  |
 | E-mail já cadastrado      | 409  |
 
-## 8. Testes realizados manualmente
+## 9. Testes manuais realizados
 
-- Criacao de usuario com sucesso.
-- Rejeicao de e-mail invalido.
-- Rejeicao de senha com menos de 8 caracteres.
-- Rejeicao de e-mail duplicado.
-- Consulta de usuario por ID.
-- Atualizacao do nome.
-- Verificacao de que os demais dados permaneceram inalterados.
-- Bloqueio de alteração direta do e-mail.
+- Criação de usuário com sucesso.
+- Rejeição de e-mail inválido.
+- Rejeição de senha com menos de 8 caracteres.
+- Rejeição de e-mail duplicado.
+- Consulta do próprio perfil com JWT.
+- Atualização do próprio perfil com JWT.
+- Verificação de que os demais dados permaneceram inalterados.
+- Bloqueio de acesso sem token.
+- Bloqueio de atualização sem token.
 
-## 9. Próximas melhorias
+## 10. Testes automatizados
 
-- Validar UUID dos parâmetros com ParseUUIDPipe.
-- Implementar autenticação e autorização.
-- Restringir consultas e atualizações ao próprio usuário autenticado.
-- Implementar fluxo de alteração de e-mail com confirmação.
-- Implementar desativação e exclusão programada da conta.
-
-## 10. Observação de segurança
-
-Os endpoints atuais ainda não possuem autenticação e autorização. Portanto, não devem ser considerados prontos para exposição em produção.
-
-### Validacao dos parametros
-
-As rotas `GET /users/:id` e `PATCH /users/:id` utilizam ParseUUIDPipe.
-
-- UUID invalido: retorna `HTTP 400`.
-- UUID valido sem usuario correspondente: retorna `HTTP 404`.
-- UUID valido com usuario existente: retorna `HTTP 200`.
-
-Testes manuais realizados:
-
-- GET /users/123 retornou 400.
-- GET /users/00000000-0000-4000-8000-000000000000 retornou 404.
-
-## Testes automatizados
-
-Os testes automatizados utilizam Vitest e mocks para isolar as regras de negócio, sem depender de um banco PostgreSQL real.
+Os testes utilizam Vitest e mocks para isolar as regras de negócio, sem depender de um banco PostgreSQL real.
 
 ### UsersService
 
-- Verifica se o serviço é inicializado.
-- Cria usuário com senha protegida por Argon2.
-- Normaliza o e-mail para letras minúsculas.
-- Rejeita e-mail duplicado (409).
-- Busca usuário existente.
-- Retorna 404 quando o usuário não existe.
-- Atualiza os dados do usuário.
-- Retorna 404 ao tentar atualizar usuário inexistente.
+- Inicialização do serviço.
+- Criação de usuário com senha protegida por Argon2.
+- Normalização do e-mail.
+- Rejeição de e-mail duplicado.
+- Busca de usuário existente.
+- Retorno 404 para usuário inexistente.
+- Atualização de dados.
+- Retorno 404 ao atualizar usuário inexistente.
 
 ### UsersController
 
-- Verifica se o controller é inicializado.
-- Encaminha os dados de cadastro ao serviço.
-- Encaminha o ID para consulta.
-- Encaminha o ID e os dados para atualização.
+- Inicialização do controller.
+- Encaminhamento dos dados de cadastro ao serviço.
+- Encaminhamento do ID autenticado para consulta.
+- Encaminhamento do ID autenticado e dos dados para atualização.
+- Isolamento do AuthGuard por mock nos testes do controller.
 
-### Resultado
+### Execução
 
-Execução completa:
+```bash
+pnpm --filter api test
+```
 
-`pnpm --filter api test`
+### Verificação de tipos
 
-- 3 arquivos de teste aprovados.
-- 12 testes aprovados.
-- Nenhum teste falhou.
+```bash
+pnpm --filter api exec tsc --noEmit
+```
+
+## 11. Próximas melhorias
+
+- Fluxo de alteração de e-mail com confirmação.
+- Desativação e exclusão programada da conta.
+- Integração com Google OAuth.
+- Melhorias futuras no gerenciamento de sessões e tokens.

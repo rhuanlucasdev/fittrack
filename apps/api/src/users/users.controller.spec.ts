@@ -1,7 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import type { Request } from 'express';
 import { UsersController } from './users.controller.js';
 import { UsersService } from './users.service.js';
+import { AuthGuard } from '../auth/guards/auth/auth.guard.js';
 
 describe('UsersController', () => {
   let controller: UsersController;
@@ -23,7 +25,12 @@ describe('UsersController', () => {
           useValue: usersServiceMock,
         },
       ],
-    }).compile();
+    })
+      .overrideGuard(AuthGuard)
+      .useValue({
+        canActivate: vi.fn().mockReturnValue(true),
+      })
+      .compile();
 
     controller = module.get<UsersController>(UsersController);
   });
@@ -55,9 +62,21 @@ describe('UsersController', () => {
     });
   });
 
-  describe('findOne', () => {
-    it('should call UsersService.findOne with the received ID', async () => {
+  describe('findMe', () => {
+    it('should call UsersService.findOne with the authenticated user ID', async () => {
       const userId = '4d69e537-d901-4fc7-9c14-36df8b0d8ea0';
+
+      const request = {
+        user: {
+          id: userId,
+          email: 'teste@fittrack.com',
+        },
+      } as Request & {
+        user: {
+          id: string;
+          email: string;
+        };
+      };
 
       const expectedResult = {
         id: userId,
@@ -67,16 +86,28 @@ describe('UsersController', () => {
 
       usersServiceMock.findOne.mockResolvedValue(expectedResult);
 
-      const result = await controller.findOne(userId);
+      const result = await controller.findMe(request);
 
       expect(usersServiceMock.findOne).toHaveBeenCalledWith(userId);
       expect(result).toEqual(expectedResult);
     });
   });
 
-  describe('update', () => {
-    it('should call UsersService.update with the received ID and data', async () => {
+  describe('updateMe', () => {
+    it('should call UsersService.update with the authenticated user ID and data', async () => {
       const userId = '4d69e537-d901-4fc7-9c14-36df8b0d8ea0';
+
+      const request = {
+        user: {
+          id: userId,
+          email: 'teste@fittrack.com',
+        },
+      } as Request & {
+        user: {
+          id: string;
+          email: string;
+        };
+      };
 
       const updateUserDto = {
         name: 'Nome Atualizado',
@@ -90,7 +121,7 @@ describe('UsersController', () => {
 
       usersServiceMock.update.mockResolvedValue(expectedResult);
 
-      const result = await controller.update(userId, updateUserDto);
+      const result = await controller.updateMe(request, updateUserDto);
 
       expect(usersServiceMock.update).toHaveBeenCalledWith(
         userId,

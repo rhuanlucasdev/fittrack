@@ -16,6 +16,17 @@ enum AuthProvider {
   GOOGLE
 }
 
+enum ExerciseType {
+  WEIGHT_REPS
+  BODYWEIGHT_REPS
+  DURATION
+}
+
+enum MuscleRole {
+  PRIMARY
+  SECONDARY
+}
+
 model User {
   id                  String    @id @default(uuid()) @db.Uuid
   name                String
@@ -28,7 +39,8 @@ model User {
   deactivatedAt       DateTime?
   deletionScheduledAt DateTime?
 
-  accounts Account[]
+  accounts        Account[]
+  customExercises Exercise[]
 }
 
 model Account {
@@ -42,4 +54,61 @@ model Account {
 
   @@unique([provider, providerAccountId])
   @@index([userId])
+}
+
+model Exercise {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  type        ExerciseType
+  createdById String?      @db.Uuid
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  createdBy User?               @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  muscles   ExerciseMuscle[]
+  equipment ExerciseEquipment[]
+
+  @@index([createdById])
+  @@index([name])
+  @@index([type])
+  @@index([isActive])
+}
+
+model Muscle {
+  id        String           @id @default(uuid()) @db.Uuid
+  name      String           @unique
+  exercises ExerciseMuscle[]
+  createdAt DateTime         @default(now())
+}
+
+model ExerciseMuscle {
+  exerciseId String     @db.Uuid
+  muscleId   String     @db.Uuid
+  role       MuscleRole
+
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  muscle   Muscle   @relation(fields: [muscleId], references: [id], onDelete: Cascade)
+
+  @@id([exerciseId, muscleId])
+  @@index([muscleId])
+}
+
+model Equipment {
+  id        String              @id @default(uuid()) @db.Uuid
+  name      String              @unique
+  exercises ExerciseEquipment[]
+  createdAt DateTime            @default(now())
+}
+
+model ExerciseEquipment {
+  exerciseId  String @db.Uuid
+  equipmentId String @db.Uuid
+
+  exercise  Exercise  @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  equipment Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@id([exerciseId, equipmentId])
+  @@index([equipmentId])
 }

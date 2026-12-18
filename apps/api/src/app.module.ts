@@ -6,6 +6,7 @@ import { HealthModule } from './health/health.module.js';
 import { UsersModule } from './users/users.module.js';
 import { JwtModule, JwtSignOptions } from '@nestjs/jwt';
 import { AuthModule } from './auth/auth.module.js';
+import { ExercisesModule } from './exercises/exercises.module.js';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { AuthModule } from './auth/auth.module.js';
     HealthModule,
     UsersModule,
     AuthModule,
+    ExercisesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
